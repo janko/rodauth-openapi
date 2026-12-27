@@ -331,4 +331,17 @@ class JSONTest < OpenAPITest
   def test_jwt_refresh_is_json_only
     assert_empty generate(:jwt_refresh)[:paths]
   end
+
+  def test_jwt_refresh_errors
+    descriptions = -> (&config) do
+      data = generate(:jwt_refresh, options: { json: true }, &config)
+      data[:paths]["/jwt-refresh"][:post][:responses].slice(400, 401).transform_values { |response| response[:description] }
+    end
+
+    expected = { 400 => "expired JWT access token, invalid JWT refresh token", 401 => "no JWT access token provided" }
+    assert_equal expected, descriptions.()
+    assert_equal expected, descriptions.() { json_response_custom_error_status? false }
+
+    assert_equal "invalid JWT refresh token", descriptions.() { allow_refresh_with_expired_jwt_access_token? true }[400]
+  end
 end
