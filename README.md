@@ -32,6 +32,13 @@ rails g rodauth:openapi --no-password # assume account without password
 rails g rodauth:openapi --save openapi.yml # save to a file
 ```
 
+HTML and JSON requests have different parameters and responses, so if your app supports both, generate separate documentation for each:
+
+```sh
+rails g rodauth:openapi --save openapi-html.yml
+rails g rodauth:openapi --json --save openapi-json.yml
+```
+
 ### Outside of Rails
 
 If you're not using Rails, you can generate the OpenAPI documentation programmatically:
