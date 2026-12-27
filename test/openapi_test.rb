@@ -282,6 +282,12 @@ class ResponsesTest < OpenAPITest
       end
     end
   end
+
+  def test_change_password_concurrent_update
+    responses = generate(:change_password, options: { password: false })[:paths]["/change-password"][:post][:responses]
+
+    assert_equal "concurrent password update", responses[401][:description]
+  end
 end
 
 class JSONTest < OpenAPITest

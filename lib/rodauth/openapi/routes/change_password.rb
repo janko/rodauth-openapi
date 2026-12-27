@@ -14,6 +14,7 @@ module Rodauth
 
         success_response "successful password change"
         error_response :invalid_password, "invalid previous password" if rodauth.change_password_requires_password?
+        error_response :invalid_password, "concurrent password update"
         error_response :invalid_field, "same as existing password"
         error_response :invalid_field, "invalid password"
         error_response :unmatched_field, "passwords do not match" if rodauth.require_password_confirmation?
