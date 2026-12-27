@@ -1,0 +1,210 @@
+require "test_helper"
+
+class GenerateTest < OpenAPITest
+  def test_document_structure
+    data = generate(:login)
+
+    assert_equal "3.0.1", data[:openapi]
+    assert_equal "Rodauth", data[:info][:title]
+    assert_equal Rodauth::VERSION, data[:info][:version]
+    assert_equal ["Login"], data[:tags].map { |tag| tag[:name] }
+    assert_equal ["/login"], data[:paths].keys
+    assert_equal [:get, :post], data[:paths]["/login"].keys
+  end
+
+  def test_yaml_and_json_formats
+    open_api = open_api(:login, :logout)
+    expected = JSON.parse(JSON.generate(open_api.generate))
+
+    assert_equal expected, JSON.parse(open_api.to_json)
+    assert_equal expected, YAML.load(open_api.to_yaml)
+    assert open_api.to_yaml.start_with?("openapi: 3.0.1\n")
+  end
+
+  def test_skips_features_without_documentation
+    assert_equal ["/login"], generate(:login, :disallow_common_passwords)[:paths].keys
+  end
+
+  def test_removes_tags_without_routes
+    data = generate(:login, :logout) { logout_route nil }
+
+    assert_equal ["Login"], data[:tags].map { |tag| tag[:name] }
+    assert_equal ["/login"], data[:paths].keys
+  end
+
+  def test_custom_route_and_prefix
+    data = generate(:login) do
+      prefix "/auth"
+      login_route "sign-in"
+    end
+
+    assert_equal ["/auth/sign-in"], data[:paths].keys
+
+    description = data[:paths]["/auth/sign-in"][:get][:description]
+    assert_includes description, 'rodauth.login_route #=> "sign-in"'
+    assert_includes description, 'rodauth.login_path #=> "/auth/sign-in"'
+  end
+
+  def test_named_configuration
+    data = generate(:login, name: :admin)
+
+    assert_includes data[:paths]["/login"][:get][:description], "rodauth(:admin).login_path"
+  end
+end
+
+class ParametersTest < OpenAPITest
+  def test_param_attributes
+    route = generate(:login)[:paths]["/login"][:post]
+
+    assert_equal ["login", "password"], param_names(route)
+    assert_equal({
+      name: "login",
+      in: "query",
+      description: "Email address for the account",
+      required: true,
+      style: "form",
+      example: "user@example.com",
+      schema: { type: "string" },
+    }, find_param(route, "login"))
+  end
+
+  def test_custom_param_name
+    data = generate(:login) { login_param "email" }
+
+    assert_equal ["email", "password"], param_names(data[:paths]["/login"][:post])
+  end
+
+  def test_token_param_uses_token_separator
+    data = generate(:reset_password) { token_separator "-" }
+    route = data[:paths]["/reset-password"][:get]
+
+    assert_equal "{account_id}-{key_hmac}", find_param(route, "key")[:example]
+  end
+
+  def test_enum_param
+    route = generate(:remember)[:paths]["/remember"][:post]
+
+    assert_equal ["remember", "forget", "disable"], find_param(route, "remember")[:schema][:enum]
+  end
+
+  def test_boolean_param
+    route = generate(:logout, :active_sessions)[:paths]["/logout"][:post]
+
+    assert_equal "boolean", find_param(route, "global_logout")[:schema][:type]
+  end
+
+  def test_multi_phase_login_makes_password_optional
+    route = generate(:login) { use_multi_phase_login? true }[:paths]["/login"][:post]
+
+    assert_equal false, find_param(route, "password")[:required]
+  end
+
+  def test_confirmation_params_depend_on_configuration
+    route = generate(:create_account) do
+      require_login_confirmation? true
+      require_password_confirmation? true
+    end[:paths]["/create-account"][:post]
+    assert_equal ["login", "login-confirm", "password", "password-confirm"], param_names(route)
+
+    route = generate(:create_account) do
+      require_login_confirmation? false
+      require_password_confirmation? false
+    end[:paths]["/create-account"][:post]
+    assert_equal ["login", "password"], param_names(route)
+  end
+
+  def test_account_without_password
+    route = generate(:close_account)[:paths]["/close-account"][:post]
+    assert_equal ["password"], param_names(route)
+    assert_includes route[:responses].keys, 401
+
+    route = generate(:close_account, options: { password: false })[:paths]["/close-account"][:post]
+    assert_empty route[:parameters]
+    refute_includes route[:responses].keys, 401
+  end
+end
+
+class ResponsesTest < OpenAPITest
+  def test_html_responses
+    path = generate(:close_account)[:paths]["/close-account"]
+
+    assert_equal({
+      200 => { description: "close account form" },
+      302 => { description: "login required" },
+    }, path[:get][:responses])
+    assert_equal({
+      302 => { description: "account successfully closed, login required" },
+      401 => { description: "invalid password" },
+    }, path[:post][:responses])
+  end
+
+  def test_custom_error_status
+    data = generate(:close_account) { invalid_password_error_status 422 }
+
+    assert_equal [302, 422], data[:paths]["/close-account"][:post][:responses].keys.sort
+  end
+end
+
+class JSONTest < OpenAPITest
+  def test_omits_get_routes
+    data = generate(:login, :json, options: { json: true })
+
+    assert_equal [:post], data[:paths]["/login"].keys
+  end
+
+  def test_enabled_for_json_only_configuration
+    data = generate(:login, :json, json: :only) { only_json? true }
+
+    assert_equal [:post], data[:paths]["/login"].keys
+  end
+
+  def test_requires_json_feature
+    error = assert_raises(Rodauth::OpenAPI::Error) do
+      generate(:login, options: { json: true })
+    end
+
+    assert_match "JSON feature is not enabled", error.message
+  end
+
+  def test_custom_error_statuses
+    data = generate(:close_account, :json, options: { json: true }) do
+      json_response_custom_error_status? true
+    end
+
+    assert_equal({
+      200 => { description: "account successfully closed" },
+      401 => { description: "invalid password, login required" },
+    }, data[:paths]["/close-account"][:post][:responses])
+  end
+
+  def test_single_error_status
+    data = generate(:close_account, :json, options: { json: true }) do
+      json_response_custom_error_status? false
+      json_response_error_status 418
+    end
+
+    assert_equal({
+      200 => { description: "account successfully closed" },
+      418 => { description: "invalid password, login required" },
+    }, data[:paths]["/close-account"][:post][:responses])
+  end
+
+  def test_token_params_are_required
+    route = generate(:reset_password)[:paths]["/reset-password"][:post]
+    assert_equal false, find_param(route, "key")[:required]
+
+    route = generate(:reset_password, :json, options: { json: true })[:paths]["/reset-password"][:post]
+    assert_equal true, find_param(route, "key")[:required]
+  end
+
+  def test_response_example
+    data = generate(:jwt_refresh, options: { json: true })
+    response = data[:paths]["/jwt-refresh"][:post][:responses][200]
+
+    assert_equal({ "refresh_token" => "...", "access_token" => "..." }, response[:content]["application/json"][:example])
+  end
+
+  def test_jwt_refresh_is_json_only
+    assert_empty generate(:jwt_refresh)[:paths]
+  end
+end
