@@ -24,12 +24,14 @@ module Rodauth
 
       post :reset_password, "Perform password reset" do
         param :reset_password_key, "Password reset token", type: :token, required: json
+        param :password, "Password to set", type: :password, required: true
+        param :password_confirm, "Password confirmation", type: :password, required: true if rodauth.require_password_confirmation?
 
         success_response "successfully reset password"
         redirect_error_response :invalid_key, "invalid or expired password reset key"
         error_response :invalid_field, "invalid password"
         error_response :invalid_field, "same as existing password"
-        error_response :unmatched_field, "passwords do no match" if rodauth.require_password_confirmation?
+        error_response :unmatched_field, "passwords do not match" if rodauth.require_password_confirmation?
       end
     end
   end

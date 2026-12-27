@@ -122,6 +122,14 @@ class ParametersTest < OpenAPITest
     assert_empty route[:parameters]
     refute_includes route[:responses].keys, 401
   end
+
+  def test_reset_password_params
+    route = generate(:reset_password)[:paths]["/reset-password"][:post]
+    assert_equal ["key", "password", "password-confirm"], param_names(route)
+
+    route = generate(:reset_password) { require_password_confirmation? false }[:paths]["/reset-password"][:post]
+    assert_equal ["key", "password"], param_names(route)
+  end
 end
 
 class ResponsesTest < OpenAPITest
