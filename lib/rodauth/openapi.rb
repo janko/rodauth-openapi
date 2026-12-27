@@ -17,7 +17,7 @@ module Rodauth
     end
 
     def to_yaml
-      YAML.dump(JSON.parse(JSON.generate(generate))).lines[1..-1].join
+      YAML.dump(JSON.parse(JSON.generate(generate))).lines[1..].join
     end
 
     def to_json
@@ -51,7 +51,7 @@ module Rodauth
           next
         end
 
-        routes = Routes.new(data, rodauth: rodauth, json: json?)
+        routes = Routes.new(data, rodauth:, json: json?)
         routes.instance_exec(&Routes::FEATURES[feature])
       end
 

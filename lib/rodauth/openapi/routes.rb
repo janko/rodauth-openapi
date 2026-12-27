@@ -36,7 +36,7 @@ module Rodauth
         route(:post, ...)
       end
 
-      def route(verb, name, summary, &block)
+      def route(verb, name, summary, &)
         path = rodauth.send(:"#{name}_path")
         return if path.nil?
 
@@ -45,7 +45,7 @@ module Rodauth
         data[:paths][path] ||= {}
         data[:paths][path][verb] = {
           tags: [tag],
-          summary: summary,
+          summary:,
           description: <<~MARKDOWN,
             ```ruby
             #{rodauth_invocation}.#{name}_route #=> "#{rodauth.send(:"#{name}_route")}"
@@ -66,7 +66,7 @@ module Rodauth
           operation[:parameters] = []
         end
 
-        instance_exec(&block)
+        instance_exec(&)
 
         operation.delete(:requestBody) if verb == :post && !json && body_schema[:properties].empty?
       end
@@ -98,19 +98,19 @@ module Rodauth
         end
 
         name = rodauth.send(:"#{name}_param")
-        schema = { type: schema_type(type), enum: enum }.compact
+        schema = { type: schema_type(type), enum: }.compact
 
         if operation[:requestBody]
-          body_param(name, { **schema, description: description, example: example }.compact, required: required)
+          body_param(name, { **schema, description:, example: }.compact, required:)
         else
           operation[:parameters] << {
-            name: name,
+            name:,
             in: "query",
-            description: description,
-            required: required,
+            description:,
+            required:,
             style: "form",
-            example: example,
-            schema: schema,
+            example:,
+            schema:,
           }.compact
         end
       end
@@ -157,7 +157,7 @@ module Rodauth
       end
 
       def json_response(description = "", example)
-        response(200, description, content: { "application/json" => { schema: infer_schema(example), example: example } })
+        response(200, description, content: { "application/json" => { schema: infer_schema(example), example: } })
       end
 
       def infer_schema(example)
@@ -215,7 +215,7 @@ module Rodauth
         if responses[status]
           responses[status][:description] = [responses[status][:description], description].join(", ")
         else
-          responses[status] = { description: description }
+          responses[status] = { description: }
         end
         responses[status].merge!(fields)
       end

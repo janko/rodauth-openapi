@@ -54,7 +54,7 @@ class FeaturesTest < OpenAPITest
   MODES.each do |mode, options|
     paths(mode).each do |feature, paths|
       define_method(:"test_#{feature}_#{mode}") do
-        data = generate(feature, :json, options: options)
+        data = generate(feature, :json, options:)
 
         assert_empty paths - data[:paths].keys
         assert_valid_document data
@@ -64,7 +64,7 @@ class FeaturesTest < OpenAPITest
 
   MODES.each do |mode, options|
     define_method(:"test_all_features_#{mode}") do
-      data = generate(*PATHS.keys, :json, options: options)
+      data = generate(*PATHS.keys, :json, options:)
       expected = self.class.paths(mode)
 
       assert_equal expected.values.flatten.sort, data[:paths].keys.sort

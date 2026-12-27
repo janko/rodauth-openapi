@@ -15,7 +15,7 @@ class OpenAPITest < Minitest::Test
   def auth_class(*features, name: nil, json: true, &block)
     app = Class.new(Roda)
     app.plugin :json_parser, content_type_regexp: /\Aapplication\/json\b/i
-    app.plugin :rodauth, name: name, json: json do
+    app.plugin :rodauth, name:, json: do
       db DB
       convert_token_id_to_integer? false
       domain "example.com"
