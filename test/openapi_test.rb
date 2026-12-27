@@ -264,6 +264,13 @@ class ResponsesTest < OpenAPITest
       assert_includes data[:paths][path][:post][:responses][422][:description], "missing or malformed credential data"
     end
   end
+
+  def test_two_factor_single_link_redirect
+    paths = generate(:otp)[:paths]
+
+    assert_includes paths["/multifactor-manage"][:get][:responses][302][:description], "redirect to the only available setup or disable page"
+    assert_includes paths["/multifactor-auth"][:get][:responses][302][:description], "redirect to the only available authentication page"
+  end
 end
 
 class JSONTest < OpenAPITest

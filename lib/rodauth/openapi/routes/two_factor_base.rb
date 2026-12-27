@@ -6,6 +6,7 @@ module Rodauth
           json_response({ "setup_links": ["..."], "remove_links": ["..."] })
         else
           html_response "two factor management page"
+          response 302, "redirect to the only available setup or disable page"
         end
         redirect_error_response :login_required, "login required"
         redirect_error_response :two_factor_need_authentication, "2nd factor required"
@@ -16,6 +17,7 @@ module Rodauth
           json_response({ "auth_links": ["..."] })
         else
           html_response "two factor authentication page"
+          response 302, "redirect to the only available authentication page"
         end
         redirect_error_response :login_required, "login required"
         redirect_error_response :two_factor_not_setup, "2nd factor not setup"
