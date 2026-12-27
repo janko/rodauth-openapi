@@ -10,6 +10,7 @@ module Rodauth
         param :password, "Password for the account", type: :password, required: !rodauth.use_multi_phase_login?
 
         success_response "successful login"
+        response 200, "login recognized, password required" if rodauth.use_multi_phase_login?
         error_response :no_matching_login, "no matching login"
         error_response :unopen_account, "unverified account"
         error_response :lockout, "account locked out" if feature?(:lockout)

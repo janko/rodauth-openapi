@@ -233,6 +233,15 @@ class ResponsesTest < OpenAPITest
     responses = generate(:verify_account)[:paths]["/create-account"][:post][:responses]
     assert_equal "already an unverified account with this login", responses[403][:description]
   end
+
+  def test_multi_phase_login
+    responses = generate(:login) { use_multi_phase_login? true }[:paths]["/login"][:post][:responses]
+    assert_equal "successful login", responses[302][:description]
+    assert_equal "login recognized, password required", responses[200][:description]
+
+    responses = generate(:login)[:paths]["/login"][:post][:responses]
+    refute_includes responses.keys, 200
+  end
 end
 
 class JSONTest < OpenAPITest
