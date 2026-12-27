@@ -22,7 +22,7 @@ module Rodauth
         html_response "recovery codes form"
 
         redirect_error_response :login_required, "login required"
-        redirect_error_response :two_factor_not_setup, "2nd factor not setup"
+        redirect_error_response :two_factor_not_setup, "2nd factor not setup" unless rodauth.send(:recovery_codes_primary?)
         redirect_error_response :two_factor_need_authentication, "2nd factor required"
       end
 
@@ -37,7 +37,7 @@ module Rodauth
         end
         error_response :invalid_password, "invalid password" if rodauth.two_factor_modifications_require_password?
         redirect_error_response :login_required, "login required"
-        redirect_error_response :two_factor_not_setup, "2nd factor not setup"
+        redirect_error_response :two_factor_not_setup, "2nd factor not setup" unless rodauth.send(:recovery_codes_primary?)
         redirect_error_response :two_factor_need_authentication, "2nd factor required"
       end
     end

@@ -42,7 +42,7 @@ module Rodauth
         html_response "SMS codes setup form"
         redirect_error_response :login_required, "login required"
         redirect_error_response :two_factor_need_authentication, "2nd factor required"
-        redirect_error_response :two_factor_not_setup, "2nd factor not setup"
+        redirect_error_response :two_factor_not_setup, "2nd factor not setup" unless rodauth.send(:sms_codes_primary?)
         redirect_error_response :sms_already_setup, "SMS codes already setup"
         redirect_error_response :sms_needs_confirmation, "SMS phone number needs confirmation"
       end
@@ -56,7 +56,7 @@ module Rodauth
         error_response :invalid_field, "invalid phone number"
         redirect_error_response :login_required, "login required"
         redirect_error_response :two_factor_need_authentication, "2nd factor required"
-        redirect_error_response :two_factor_not_setup, "2nd factor not setup"
+        redirect_error_response :two_factor_not_setup, "2nd factor not setup" unless rodauth.send(:sms_codes_primary?)
         redirect_error_response :sms_already_setup, "SMS codes already setup"
         redirect_error_response :sms_needs_confirmation, "SMS phone number needs confirmation"
       end
@@ -65,7 +65,7 @@ module Rodauth
         html_response "SMS confirmation form"
         redirect_error_response :login_required, "login required"
         redirect_error_response :two_factor_need_authentication, "2nd factor required"
-        redirect_error_response :two_factor_not_setup, "2nd factor not setup"
+        redirect_error_response :two_factor_not_setup, "2nd factor not setup" unless rodauth.send(:sms_codes_primary?)
         redirect_error_response :sms_already_setup, "SMS codes already setup"
       end
 
@@ -76,7 +76,7 @@ module Rodauth
         redirect_error_response :invalid_key, "invalid SMS code"
         redirect_error_response :login_required, "login required"
         redirect_error_response :two_factor_need_authentication, "2nd factor required"
-        redirect_error_response :two_factor_not_setup, "2nd factor not setup"
+        redirect_error_response :two_factor_not_setup, "2nd factor not setup" unless rodauth.send(:sms_codes_primary?)
         redirect_error_response :sms_already_setup, "SMS codes already setup"
       end
 

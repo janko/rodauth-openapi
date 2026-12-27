@@ -271,6 +271,17 @@ class ResponsesTest < OpenAPITest
     assert_includes paths["/multifactor-manage"][:get][:responses][302][:description], "redirect to the only available setup or disable page"
     assert_includes paths["/multifactor-auth"][:get][:responses][302][:description], "redirect to the only available authentication page"
   end
+
+  def test_second_factor_not_setup
+    { sms_codes: ["/sms-setup", "/sms-confirm"], recovery_codes: ["/recovery-codes"] }.each do |feature, paths|
+      primary, secondary = generate(feature), generate(feature, :otp)
+
+      paths.product([:get, :post]).each do |path, verb|
+        refute_includes primary[:paths][path][verb][:responses][302][:description], "2nd factor not setup"
+        assert_includes secondary[:paths][path][verb][:responses][302][:description], "2nd factor not setup"
+      end
+    end
+  end
 end
 
 class JSONTest < OpenAPITest
