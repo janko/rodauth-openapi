@@ -288,6 +288,36 @@ class ResponsesTest < OpenAPITest
 
     assert_equal "concurrent password update", responses[401][:description]
   end
+
+  def test_account_expiration
+    data = generate(:email_auth, :webauthn_login, :reset_password, :lockout, :account_expiration, :json, options: { json: true })
+
+    %w[/login /email-auth /webauthn-login /reset-password-request /reset-password /unlock-account-request /unlock-account].each do |path|
+      assert_includes data[:paths][path][:post][:responses][400][:description], "expired account"
+    end
+  end
+
+  def test_password_expiration
+    features = [:email_auth, :webauthn_login, :reset_password, :password_expiration, :json]
+
+    data = generate(*features, options: { json: true })
+    ["/login", "/email-auth", "/webauthn-login"].each do |path|
+      assert_equal "expired password", data[:paths][path][:post][:responses][400][:description]
+    end
+    refute_includes data[:paths]["/change-password"][:post][:responses].keys, 400
+
+    data = generate(*features, options: { json: true }) { allow_password_change_after 3600 }
+    ["/change-password", "/reset-password"].each do |path|
+      assert_equal "password cannot be changed yet", data[:paths][path][:post][:responses][400][:description]
+    end
+  end
+
+  def test_change_login_grace_period
+    data = generate(:change_login, :verify_account_grace_period)
+
+    assert_includes data[:paths]["/change-login"][:get][:responses][302][:description], "unverified account"
+    assert_includes data[:paths]["/change-login"][:post][:responses][302][:description], "unverified account"
+  end
 end
 
 class JSONTest < OpenAPITest

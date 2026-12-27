@@ -7,6 +7,7 @@ module Rodauth
         success_response "successfully sent unlock account email"
         redirect_error_response :no_matching_login, "no matching login"
         redirect_error_response "email recently sent"
+        redirect_error_response "expired account" if feature?(:account_expiration)
       end
 
       get :unlock_account, "View account unlock page" do
@@ -26,6 +27,7 @@ module Rodauth
         success_response "account successfully unlocked"
         redirect_error_response :invalid_key, "invalid or expired unlock account key"
         error_response :invalid_password, "invalid password" if rodauth.unlock_account_requires_password?
+        redirect_error_response "expired account" if feature?(:account_expiration)
       end
     end
   end

@@ -5,6 +5,7 @@ module Rodauth
         html_response "change password form"
         redirect_error_response :login_required, "login required"
         redirect_error_response :two_factor_need_authentication, "2FA required" if feature?(:two_factor_base)
+        redirect_error_response "password cannot be changed yet" if feature?(:password_expiration) && rodauth.allow_password_change_after > 0
       end
 
       post :change_password, "Perform password change" do
@@ -20,6 +21,7 @@ module Rodauth
         error_response :unmatched_field, "passwords do not match" if rodauth.require_password_confirmation?
         redirect_error_response :login_required, "login required"
         redirect_error_response :two_factor_need_authentication, "2FA required" if feature?(:two_factor_base)
+        redirect_error_response "password cannot be changed yet" if feature?(:password_expiration) && rodauth.allow_password_change_after > 0
       end
     end
   end

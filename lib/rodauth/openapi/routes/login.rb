@@ -17,6 +17,8 @@ module Rodauth
         error_response :unopen_account, "unverified account" unless rodauth.skip_status_checks?
         error_response :lockout, "account locked out" if feature?(:lockout)
         error_response :login, "invalid password"
+        redirect_error_response "expired account" if feature?(:account_expiration)
+        redirect_error_response "expired password" if feature?(:password_expiration)
       end
     end
   end

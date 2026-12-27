@@ -24,6 +24,8 @@ module Rodauth
 
         success_response "successful email authentication"
         redirect_error_response :invalid_key, "invalid email authentication key"
+        redirect_error_response "expired account" if feature?(:account_expiration)
+        redirect_error_response "expired password" if feature?(:password_expiration)
       end
     end
   end

@@ -5,6 +5,7 @@ module Rodauth
         html_response "login change form"
         redirect_error_response :login_required, "login required"
         redirect_error_response :two_factor_need_authentication, "2FA required" if feature?(:two_factor_base)
+        redirect_error_response "unverified account" if feature?(:verify_account_grace_period)
       end
 
       post :change_login, "Perform login change" do
@@ -20,6 +21,7 @@ module Rodauth
         error_response :invalid_field, "already an account with this login"
         redirect_error_response :login_required, "login required"
         redirect_error_response :two_factor_need_authentication, "2FA required" if feature?(:two_factor_base)
+        redirect_error_response "unverified account" if feature?(:verify_account_grace_period)
       end
     end
   end
