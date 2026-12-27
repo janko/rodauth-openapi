@@ -17,4 +17,7 @@ group :test do
   gem "webauthn"
 
   gem "json_schemer", "~> 2.0"
+
+  # needed by the Rails generator
+  gem "rodauth-rails", "~> 2.0"
 end
