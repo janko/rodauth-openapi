@@ -17,12 +17,14 @@ module Rodauth
 
         param :login, "Account email", type: :email, required: !feature?(:webauthn_autofill)
         param :webauthn_auth, "Credential data", type: :object, required: true
+        param :webauthn_auth_challenge, "Credential challenge", type: :string, required: true
+        param :webauthn_auth_challenge_hmac, "Credential challenge HMAC", type: :string, required: true
 
         success_response "successfully logged in via WebAuthn"
-        error_response :invalid_key, "invalid credential data"
-        error_response :invalid_field, "invalid credential sign count"
-        error_response :invalid_field, "credential not found" if feature?(:webauthn_autofill)
-        error_response :no_matching_login, "no matching login"
+        redirect_error_response :invalid_key, "invalid credential data"
+        redirect_error_response :invalid_field, "invalid credential sign count"
+        redirect_error_response :invalid_field, "credential not found" if feature?(:webauthn_autofill)
+        redirect_error_response :no_matching_login, "no matching login"
       end
     end
   end

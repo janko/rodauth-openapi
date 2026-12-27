@@ -143,6 +143,42 @@ class ResponsesTest < OpenAPITest
 
     assert_equal [302, 422], data[:paths]["/close-account"][:post][:responses].keys.sort
   end
+
+  def test_change_login_success
+    responses = generate(:change_login)[:paths]["/change-login"][:post][:responses]
+    assert_equal "successful login change, login required", responses[302][:description]
+
+    responses = generate(:change_login, :json, options: { json: true })[:paths]["/change-login"][:post][:responses]
+    assert_equal "successful login change", responses[200][:description]
+
+    responses = generate(:verify_login_change, :json, options: { json: true })[:paths]["/change-login"][:post][:responses]
+    assert_equal "successfully sent login change verification email", responses[200][:description]
+  end
+
+  def test_change_login_page_login_required
+    responses = generate(:change_login)[:paths]["/change-login"][:get][:responses]
+
+    assert_equal "login required", responses[302][:description]
+  end
+
+  def test_webauthn_login
+    route = generate(:webauthn_login)[:paths]["/webauthn-login"][:post]
+    assert_equal ["login", "webauthn_auth", "webauthn_auth_challenge", "webauthn_auth_challenge_hmac"], param_names(route)
+    assert_equal [302], route[:responses].keys
+
+    route = generate(:webauthn_login, :json, options: { json: true }) do
+      json_response_custom_error_status? true
+    end[:paths]["/webauthn-login"][:post]
+    assert_equal [200, 401, 422], route[:responses].keys.sort
+  end
+
+  def test_verify_account_webauthn_error
+    responses = generate(:verify_account) { verify_account_set_password? false }[:paths]["/verify-account"][:post][:responses]
+    assert_equal [302], responses.keys
+
+    responses = generate(:webauthn_verify_account)[:paths]["/verify-account"][:post][:responses]
+    assert_equal "invalid WebAuthn credential data", responses[422][:description]
+  end
 end
 
 class JSONTest < OpenAPITest

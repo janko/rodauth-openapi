@@ -40,7 +40,7 @@ module Rodauth
         redirect_error_response :invalid_key, "missing or invalid token"
         error_response :invalid_field, "invalid password" if rodauth.verify_account_set_password?
         error_response :unmatched_field, "passwords do not match" if rodauth.verify_account_set_password? && rodauth.require_password_confirmation?
-        error_response :invalid_field, "invalid WebAuthn credential data"
+        error_response :invalid_field, "invalid WebAuthn credential data" if feature?(:webauthn_verify_account)
       end
 
       get :verify_account_resend, "Resend account verification email page" do
