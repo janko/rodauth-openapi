@@ -33,9 +33,9 @@ module Rodauth
         param :password, "Password to set", type: :password, required: true if rodauth.verify_account_set_password?
         param :password_confirm, "Password confirmation", type: :password, required: true if rodauth.verify_account_set_password? && rodauth.require_password_confirmation?
         if feature?(:webauthn_verify_account)
-          param :webauthn_setup, "WebAuthn credential data", type: :object, required: true
-          param :webauthn_setup_challenge, "WebAuthn credential challenge", type: :string, required: true
-          param :webauthn_setup_challenge_hmac, "WebAuthn credential challenge HMAC", type: :string, required: true
+          param :webauthn_setup, "WebAuthn credential data", type: :object, required: !json
+          param :webauthn_setup_challenge, "WebAuthn credential challenge", type: :string, required: !json
+          param :webauthn_setup_challenge_hmac, "WebAuthn credential challenge HMAC", type: :string, required: !json
         end
 
         success_response "successful account verification"

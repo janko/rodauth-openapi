@@ -26,9 +26,9 @@ module Rodauth
           MARKDOWN
         end
 
-        param :webauthn_auth, "Credential data", type: :object, required: true
-        param :webauthn_auth_challenge, "Credential challenge", type: :string, required: true
-        param :webauthn_auth_challenge_hmac, "Credential challenge HMAC", type: :string, required: true
+        param :webauthn_auth, "Credential data", type: :object, required: !json
+        param :webauthn_auth_challenge, "Credential challenge", type: :string, required: !json
+        param :webauthn_auth_challenge_hmac, "Credential challenge HMAC", type: :string, required: !json
 
         success_response "successfully authenticated via WebAuthn"
         error_response :invalid_key, "invalid credential data"
@@ -63,10 +63,10 @@ module Rodauth
           MARKDOWN
         end
 
-        param :webauthn_setup, "Credential data", type: :object, required: true
-        param :webauthn_setup_challenge, "Credential challenge", type: :string, required: true
-        param :webauthn_setup_challenge_hmac, "Credential challenge HMAC", type: :string, required: true
-        param :password, "Current account password", type: :password, required: true if rodauth.two_factor_modifications_require_password?
+        param :webauthn_setup, "Credential data", type: :object, required: !json
+        param :webauthn_setup_challenge, "Credential challenge", type: :string, required: !json
+        param :webauthn_setup_challenge_hmac, "Credential challenge HMAC", type: :string, required: !json
+        param :password, "Current account password", type: :password, required: !json if rodauth.two_factor_modifications_require_password?
 
         success_response "WebAuthn successfully setup"
         error_response :invalid_field, "invalid credential data"
@@ -97,8 +97,8 @@ module Rodauth
           MARKDOWN
         end
 
-        param :webauthn_remove, "Credential ID", type: :string, required: true
-        param :password, "Current account password", type: :password, required: true if rodauth.two_factor_modifications_require_password?
+        param :webauthn_remove, "Credential ID", type: :string, required: !json
+        param :password, "Current account password", type: :password, required: !json if rodauth.two_factor_modifications_require_password?
 
         success_response "WebAuthn authenticator successfully removed"
         error_response :invalid_field, "invalid credential ID"

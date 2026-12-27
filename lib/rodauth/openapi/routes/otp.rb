@@ -28,9 +28,11 @@ module Rodauth
       end
 
       post :otp_setup, "Perform TOTP setup" do
-        if json
+        two_step = json && rodauth.otp_keys_use_hmac?
+
+        if two_step
           description <<~MARKDOWN
-            In JSON mode, if TOTP secret wasn't provided (and HMACs are used), the response will include a valid TOTP secret that can be included in the subsequent setup request:
+            In JSON mode, if TOTP secret wasn't provided, the response will include a valid TOTP secret that can be included in the subsequent setup request:
             ```json
             {
               "#{rodauth.otp_setup_param}": "...",
@@ -40,10 +42,10 @@ module Rodauth
           MARKDOWN
         end
 
-        param :otp_setup, "TOTP secret", type: :string, required: true
-        param :otp_setup_raw, "TOTP raw secret", type: :string, required: true if rodauth.otp_keys_use_hmac?
-        param :otp_auth, "TOTP code", type: :string, required: true
-        param :password, "Current account password", type: :password, required: true if rodauth.two_factor_modifications_require_password?
+        param :otp_setup, "TOTP secret", type: :string, required: !two_step
+        param :otp_setup_raw, "TOTP raw secret", type: :string, required: !two_step if rodauth.otp_keys_use_hmac?
+        param :otp_auth, "TOTP code", type: :string, required: !two_step
+        param :password, "Current account password", type: :password, required: !two_step if rodauth.two_factor_modifications_require_password?
 
         success_response "TOTP successfully setup"
         error_response :invalid_field, "invalid TOTP secret"

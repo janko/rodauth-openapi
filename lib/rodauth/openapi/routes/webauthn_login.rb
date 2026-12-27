@@ -18,9 +18,9 @@ module Rodauth
         end
 
         param :login, "Account email", type: :email, required: !feature?(:webauthn_autofill)
-        param :webauthn_auth, "Credential data", type: :object, required: true
-        param :webauthn_auth_challenge, "Credential challenge", type: :string, required: true
-        param :webauthn_auth_challenge_hmac, "Credential challenge HMAC", type: :string, required: true
+        param :webauthn_auth, "Credential data", type: :object, required: !json
+        param :webauthn_auth_challenge, "Credential challenge", type: :string, required: !json
+        param :webauthn_auth_challenge_hmac, "Credential challenge HMAC", type: :string, required: !json
 
         success_response "successfully logged in via WebAuthn"
         redirect_error_response :invalid_key, "invalid credential data"

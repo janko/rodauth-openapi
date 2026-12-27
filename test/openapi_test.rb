@@ -477,4 +477,24 @@ class JSONTest < OpenAPITest
   def test_title
     assert_equal "Rodauth (JSON API)", generate(:login, :json, options: { json: true })[:info][:title]
   end
+
+  # first request is made without credentials, in order to receive data for the second one
+  def test_two_step_params_are_optional
+    required = -> (path, *features, **options, &config) do
+      route = generate(*features, **options, &config)[:paths][path][:post]
+      param_names(route).select { |name| find_param(route, name)[:required] }
+    end
+    json = { options: { json: true } }
+
+    assert_empty required.("/webauthn-setup", :webauthn, :json, **json)
+    assert_empty required.("/webauthn-auth", :webauthn, :json, **json)
+    assert_empty required.("/webauthn-remove", :webauthn, :json, **json)
+    assert_equal ["login"], required.("/webauthn-login", :webauthn_login, :json, **json)
+    assert_equal ["key"], required.("/verify-account", :webauthn_verify_account, :json, **json)
+    assert_empty required.("/otp-setup", :otp, :json, **json)
+
+    assert_equal ["otp_secret", "otp", "password"], required.("/otp-setup", :otp, :json, **json) { otp_keys_use_hmac? false }
+    assert_equal ["webauthn_remove", "password"], required.("/webauthn-remove", :webauthn)
+    assert_equal ["otp_secret", "otp_raw_secret", "otp", "password"], required.("/otp-setup", :otp)
+  end
 end
