@@ -52,7 +52,7 @@ module Rodauth
 
         success_response "successful resend"
         redirect_error_response "email recently sent"
-        error_response :no_matching_login, "no matching login"
+        redirect_error_response :no_matching_login, "no matching login"
       end
     end
   end

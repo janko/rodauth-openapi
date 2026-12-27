@@ -187,6 +187,27 @@ class ResponsesTest < OpenAPITest
     responses = generate(:webauthn_verify_account)[:paths]["/verify-account"][:post][:responses]
     assert_equal "invalid WebAuthn credential data", responses[422][:description]
   end
+
+  def test_errors_that_redirect
+    {
+      ["/unlock-account-request", "no matching login"] => :lockout,
+      ["/verify-account-resend", "no matching login"]  => :verify_account,
+      ["/sms-confirm", "invalid SMS code"]             => :sms_codes,
+      ["/otp-unlock", "TOTP code invalid"]             => :otp_unlock,
+    }.each do |(path, error), feature|
+      responses = generate(feature)[:paths][path][:post][:responses]
+
+      assert_equal [302], responses.keys
+      assert_includes responses[302][:description], error
+    end
+  end
+
+  def test_otp_disable_page
+    responses = generate(:otp)[:paths]["/otp-disable"][:get][:responses]
+
+    assert_equal "TOTP disable form", responses[200][:description]
+    refute_includes responses[302][:description], "TOTP disable form"
+  end
 end
 
 class JSONTest < OpenAPITest

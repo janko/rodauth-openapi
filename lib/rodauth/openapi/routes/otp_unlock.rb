@@ -26,7 +26,7 @@ module Rodauth
         param :otp_auth, "TOTP code", type: :string, required: true
 
         success_response "TOTP authentication successful, TOTP successfully unlocked"
-        error_response :otp_unlock_auth_failure, "TOTP code invalid"
+        redirect_error_response :otp_unlock_auth_failure, "TOTP code invalid"
         redirect_error_response :otp_unlock_auth_deadline_passed, "TOTP unlock deadline passed"
         redirect_error_response :otp_unlock_auth_not_yet_available, "TOTP unlock not yet available"
         redirect_error_response :otp_unlock_not_locked_out, "TOTP not locked out"

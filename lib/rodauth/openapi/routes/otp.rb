@@ -55,7 +55,7 @@ module Rodauth
       end
 
       get :otp_disable, "View TOTP disable page" do
-        success_response "TOTP disable form"
+        html_response "TOTP disable form"
         redirect_error_response :login_required, "login required"
         redirect_error_response :two_factor_need_authentication, "2nd factor required"
         redirect_error_response :two_factor_not_setup, "TOTP not setup"

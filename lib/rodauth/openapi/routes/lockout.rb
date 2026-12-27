@@ -5,7 +5,7 @@ module Rodauth
         param :login, "Email address for the account", type: :email, required: true
 
         success_response "successfully sent unlock account email"
-        error_response :no_matching_login, "no matching login"
+        redirect_error_response :no_matching_login, "no matching login"
         redirect_error_response "email recently sent"
       end
 
