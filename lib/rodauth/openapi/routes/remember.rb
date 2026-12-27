@@ -3,7 +3,7 @@ module Rodauth
     Routes.define :remember, "Remember" do
       get :remember, "View remember settings page" do
         html_response "remember settings form"
-        redirect_error_response :login_required, "login required"
+        login_required_response
         redirect_error_response :two_factor_need_authentication, "2FA required" if feature?(:two_factor_base)
       end
 
@@ -16,7 +16,7 @@ module Rodauth
 
         success_response "remember setting successfully changed"
         error_response :invalid_field, "invalid remember param"
-        redirect_error_response :login_required, "login required"
+        login_required_response
         redirect_error_response :two_factor_need_authentication, "2FA required" if feature?(:two_factor_base)
       end
     end

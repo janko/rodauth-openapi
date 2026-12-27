@@ -3,7 +3,7 @@ module Rodauth
     Routes.define :confirm_password, "Confirm Password" do
       get :confirm_password, "View password confirmation page" do
         html_response "password confirmation form"
-        redirect_error_response :login_required, "login required"
+        login_required_response
       end
 
       post :confirm_password, "Perform password confirmation" do
@@ -11,7 +11,7 @@ module Rodauth
 
         success_response "password successfully confirmed"
         error_response :invalid_password, "invalid password"
-        redirect_error_response :login_required, "login required"
+        login_required_response
       end
     end
   end

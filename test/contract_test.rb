@@ -15,7 +15,7 @@ class ContractTest < OpenAPITest
   JWT_SECRET = "s" * 64
   ORIGIN = "http://example.com"
 
-  # JSON scenarios run with session stored in both cookies and JWT
+  # JSON scenarios run with session stored either in a cookie or in JWT
   MODES = [:html, :json, :jwt]
 
   LOGGED_IN = { account_id: 1, authenticated_by: ["password"] }
@@ -367,6 +367,21 @@ class ContractTest < OpenAPITest
     end
   end
 
+  def test_invalid_jwt
+    start_app(*all_features, mode: :jwt)
+
+    @documentation["paths"].each do |path, operations|
+      next unless operations["post"]["security"]
+
+      { "invalid" => "invalid JWT", encode_jwt({ exp: Time.now.to_i - 60 }) => "expired JWT" }.each do |token, error|
+        response = request(:post, path, token:)
+
+        assert_equal 400, response.status
+        assert_includes response.body, error
+      end
+    end
+  end
+
   def test_pages_when_logged_in
     start_app(*all_features, mode: :html)
 
@@ -388,15 +403,47 @@ class ContractTest < OpenAPITest
     end
   end
 
+  # tokens are returned only in the Authorization header
+  def test_jwt_without_refresh
+    start_app(:login, :close_account, :password_expiration, :jwt, mode: :jwt)
+
+    response = request(:post, "/login", CREDENTIALS)
+    assert_equal 200, response.status
+    assert_equal 200, request(:post, "/close-account", { "password" => PASSWORD }, token: response["authorization"]).status
+
+    response = request(:post, "/close-account", token: encode_jwt({ exp: Time.now.to_i - 60 }))
+    assert_equal 400, response.status
+  end
+
+  # refresh token and credential options are both returned with the same status
+  def test_additional_data_with_single_error_status
+    [:json, :jwt].each do |mode|
+      start_app(:webauthn_login, :password_expiration, mode:) do
+        json_response_custom_error_status? false
+        webauthn_login_user_verification_additional_factor? true
+      end
+      setup_webauthn
+      db[:account_password_change_times].insert(id: 1, changed_at: Time.now - 200 * 86400)
+
+      session = {}
+      params = webauthn_auth_params("/webauthn-login", LOGIN, session:)
+      response = request(:post, "/webauthn-login", { **LOGIN, **params }, session:)
+
+      assert_equal 400, response.status
+      assert_includes response.body, "expired"
+    end
+  end if supported?(:webauthn)
+
   private
 
   attr_reader :db, :mode
 
   def start_app(*features, mode:, options: {}, &config)
     @mode = mode
+    @webauthn_client = nil
     db = @db = create_database
     features |= [:json] if mode == :json
-    features |= [:jwt_refresh] if mode == :jwt
+    features |= [:jwt_refresh] if mode == :jwt && !features.include?(:jwt)
 
     @auth_class = auth_class(*features) do
       db db
@@ -413,13 +460,14 @@ class ContractTest < OpenAPITest
     @app.route { |r| r.rodauth; nil }
 
     @documentation = JSON.parse(Rodauth::OpenAPI.new(@auth_class, json: mode != :html, **options).to_json)
+    @document = JSONSchemer.openapi(@documentation)
   end
 
   def all_features
     FeaturesTest::PATHS.keys.select { |feature| self.class.supported?(feature) } - [:jwt_refresh]
   end
 
-  def request(verb, path, params = {}, session: {})
+  def request(verb, path, params = {}, session: {}, token: nil)
     session = Marshal.load(Marshal.dump(session)) # requests modify the session
     env = { method: verb.to_s.upcase }
 
@@ -429,8 +477,8 @@ class ContractTest < OpenAPITest
       env.merge!(input: JSON.generate(params), "CONTENT_TYPE" => "application/json")
     end
 
-    if mode == :jwt && session.any?
-      env["HTTP_AUTHORIZATION"] = "Bearer #{encode_jwt(session)}"
+    if mode == :jwt && (token || session.any?)
+      env["HTTP_AUTHORIZATION"] = "Bearer #{token || encode_jwt(session)}"
       session = {}
     end
 
@@ -456,7 +504,7 @@ class ContractTest < OpenAPITest
   }
 
   def encode_jwt(session)
-    JWT.encode({ **session, exp: Time.now.to_i + 60 }, JWT_SECRET, "HS256")
+    JWT.encode({ exp: Time.now.to_i + 60, **session }, JWT_SECRET, "HS256")
   end
 
   def decode_jwt(token)
@@ -469,6 +517,30 @@ class ContractTest < OpenAPITest
 
     assert_empty params.keys - documented_params(operation), message
     assert_includes operation["responses"].keys, response.status.to_s, message
+    assert_documented_body path, response, message unless mode == :html
+  end
+
+  def assert_documented_body(path, response, message)
+    documentation = @documentation.dig("paths", path, "post", "responses", response.status.to_s)
+    assert_equal documentation["content"].keys, [response["content-type"]], message
+
+    body = JSON.parse(response.body)
+    schema = documentation["content"].values.first["schema"]
+    pointer = ["paths", path, "post", "responses", response.status.to_s, "content", response["content-type"], "schema"]
+    pointer = pointer.map { |key| key.gsub("/", "~1") }.join("/")
+
+    assert_empty @document.ref("#/#{pointer}").validate(body).map { |error| error["error"] }, message
+    assert_empty body.keys - schema_properties(schema), message
+
+    if documentation.dig("headers", "Authorization")
+      assert_includes response.headers, "authorization", message
+    end
+  end
+
+  def schema_properties(schema)
+    schema = @documentation.dig(*schema["$ref"].delete_prefix("#/").split("/")) if schema["$ref"]
+
+    schema.fetch("properties", {}).keys + schema.fetch("allOf", []).flat_map { |subschema| schema_properties(subschema) }
   end
 
   def documented_params(operation)
@@ -527,7 +599,7 @@ class ContractTest < OpenAPITest
 
   def webauthn_auth_params(path, params = {}, session:)
     webauthn_params("webauthn_auth", path, params, session:) do |challenge|
-      webauthn_client.get(challenge:, rp_id: "example.com")
+      webauthn_client.get(challenge:, rp_id: "example.com", user_verified: true)
     end
   end
 

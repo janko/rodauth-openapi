@@ -25,13 +25,11 @@ module Rodauth
       end
 
       post :reset_password, "Perform password reset" do
-        jwt_tokens_description if rodauth.reset_password_autologin?
-
         session_token_param :reset_password_key, "Password reset token"
         param :password, "Password to set", type: :password, required: true
         param :password_confirm, "Password confirmation", type: :password, required: true if rodauth.require_password_confirmation?
 
-        success_response "successfully reset password"
+        success_response "successfully reset password", login_data(rodauth.reset_password_autologin?)
         redirect_error_response :invalid_key, "invalid or expired password reset key"
         error_response :invalid_field, "invalid password"
         error_response :invalid_field, "same as existing password"

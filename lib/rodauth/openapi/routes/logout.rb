@@ -10,6 +10,7 @@ module Rodauth
         param :jwt_refresh_token_key, "JWT refresh token to delete (\"all\" deletes all tokens)", type: :string if feature?(:jwt_refresh)
 
         success_response "successful logout"
+        jwt_security optional: true if json && feature?(:jwt)
       end
     end
   end

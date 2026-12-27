@@ -19,12 +19,10 @@ module Rodauth
       end
 
       post :unlock_account, "Perform account unlock" do
-        jwt_tokens_description if rodauth.unlock_account_autologin?
-
         session_token_param :unlock_account_key, "Account unlock token"
         param :password, "Current account password", type: :password, required: true if rodauth.unlock_account_requires_password?
 
-        success_response "account successfully unlocked"
+        success_response "account successfully unlocked", login_data(rodauth.unlock_account_autologin?)
         redirect_error_response :invalid_key, "invalid or expired unlock account key"
         error_response :invalid_password, "invalid password" if rodauth.unlock_account_requires_password?
         redirect_error_response "expired account" if feature?(:account_expiration)

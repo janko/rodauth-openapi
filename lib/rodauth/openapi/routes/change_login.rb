@@ -3,7 +3,7 @@ module Rodauth
     Routes.define :change_login, "Change Login" do
       get :change_login, "View login change page" do
         html_response "login change form"
-        redirect_error_response :login_required, "login required"
+        login_required_response
         redirect_error_response :two_factor_need_authentication, "2FA required" if feature?(:two_factor_base)
         redirect_error_response "unverified account" if feature?(:verify_account_grace_period)
       end
@@ -19,7 +19,7 @@ module Rodauth
         error_response :unmatched_field, "logins do not match" if rodauth.require_login_confirmation?
         error_response :invalid_field, "same as current login"
         error_response :invalid_field, "already an account with this login"
-        redirect_error_response :login_required, "login required"
+        login_required_response
         redirect_error_response :two_factor_need_authentication, "2FA required" if feature?(:two_factor_base)
         redirect_error_response "unverified account" if feature?(:verify_account_grace_period)
       end

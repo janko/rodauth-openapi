@@ -39,6 +39,8 @@ rails g rodauth:openapi --save openapi-html.yml
 rails g rodauth:openapi --json --save openapi-json.yml
 ```
 
+JSON API documentation describes request and response bodies, including errors, so it can be used for generating API clients. If you're using the JWT feature, it also includes the security scheme for routes that use the access token.
+
 ### Outside of Rails
 
 If you're not using Rails, you can generate the OpenAPI documentation programmatically:

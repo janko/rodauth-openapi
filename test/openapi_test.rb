@@ -388,8 +388,8 @@ class JSONTest < OpenAPITest
     end
 
     assert_equal({
-      200 => { description: "account successfully closed" },
-      401 => { description: "invalid password, login required" },
+      200 => { description: "account successfully closed", content: json_content(:Success) },
+      401 => { description: "invalid password, login required", content: json_content(:Error) },
     }, data[:paths]["/close-account"][:post][:responses])
   end
 
@@ -400,8 +400,8 @@ class JSONTest < OpenAPITest
     end
 
     assert_equal({
-      200 => { description: "account successfully closed" },
-      418 => { description: "invalid password, login required" },
+      200 => { description: "account successfully closed", content: json_content(:Success) },
+      418 => { description: "invalid password, login required", content: json_content(:Error) },
     }, data[:paths]["/close-account"][:post][:responses])
   end
 
@@ -424,29 +424,67 @@ class JSONTest < OpenAPITest
     end
   end
 
-  def test_json_response
-    data = generate(:jwt_refresh, options: { json: true }) { jwt_access_token_key "token" }
+  def test_json_response_schemas
+    schemas = -> (*features, &config) { generate(*features, options: { json: true }, &config)[:components][:schemas] }
 
-    assert_equal({
-      "application/json" => {
-        schema: {
-          type: "object",
-          properties: { "refresh_token" => { type: "string" }, "token" => { type: "string" } },
-          required: ["refresh_token", "token"],
-        },
-        example: { "refresh_token" => "...", "token" => "..." },
-      },
-    }, data[:paths]["/jwt-refresh"][:post][:responses][200][:content])
+    schema = schemas.(:login, :json)[:Success]
+    assert_equal ["success"], schema[:properties].keys
+    assert_equal ["success"], schema[:required]
+
+    schema = schemas.(:login, :json) { json_response_success_key nil }[:Success]
+    assert_equal({ type: "object", properties: {} }, schema)
+
+    schema = schemas.(:login, :jwt_refresh) { jwt_access_token_key "token" }[:Success]
+    assert_equal ["success", "token"], schema[:properties].keys
+
+    schema = schemas.(:login, :json) { json_response_error_key "message" }[:Error]
+    assert_equal ["message", "field-error"], schema[:properties].keys
+    assert_equal ["message"], schema[:required]
   end
 
-  def test_json_response_with_arrays
+  def test_json_response_content_type
+    data = generate(:login, :json, options: { json: true }) { json_response_content_type "application/vnd.api+json" }
+
+    assert_equal ["application/vnd.api+json"], data[:paths]["/login"][:post][:responses][200][:content].keys
+  end
+
+  def test_json_response_with_additional_data
     data = generate(:recovery_codes, :json, options: { json: true })
 
     assert_equal({
-      type: "object",
-      properties: { codes: { type: "array", items: { type: "string" } } },
-      required: [:codes],
+      allOf: [
+        { "$ref": "#/components/schemas/Success" },
+        {
+          type: "object",
+          properties: { codes: { type: "array", items: { type: "string" } } },
+          required: [:codes],
+        },
+      ],
     }, data[:paths]["/recovery-codes"][:post][:responses][200][:content]["application/json"][:schema])
+  end
+
+  def test_components_are_json_only
+    refute_includes generate(:login, :jwt_refresh).keys, :components
+  end
+
+  def test_jwt_security
+    paths = generate(:login, :logout, :close_account, :webauthn_login, :jwt, options: { json: true })[:paths]
+
+    assert_equal [{ JWT: [] }], paths["/close-account"][:post][:security]
+    assert_equal [{}, { JWT: [] }], paths["/logout"][:post][:security]
+    assert_equal [{}, { JWT: [] }], paths["/webauthn-login"][:post][:security]
+    refute_includes paths["/login"][:post].keys, :security
+    assert_equal "invalid JWT access token, expired JWT access token", paths["/close-account"][:post][:responses][400][:description]
+
+    data = generate(:close_account, :json, options: { json: true })
+    refute_includes data[:paths]["/close-account"][:post].keys, :security
+    refute_includes data[:components].keys, :securitySchemes
+  end
+
+  def test_expired_jwt_status
+    data = generate(:close_account, :jwt_refresh, options: { json: true }) { expired_jwt_access_token_status 419 }
+
+    assert_equal "expired JWT access token", data[:paths]["/close-account"][:post][:responses][419][:description]
   end
 
   def test_jwt_refresh_is_json_only
@@ -459,16 +497,17 @@ class JSONTest < OpenAPITest
       data[:paths]["/jwt-refresh"][:post][:responses].slice(400, 401).transform_values { |response| response[:description] }
     end
 
-    expected = { 400 => "expired JWT access token, invalid JWT refresh token", 401 => "no JWT access token provided" }
+    expected = { 400 => "invalid JWT access token, expired JWT access token, invalid JWT refresh token", 401 => "no JWT access token provided" }
     assert_equal expected, descriptions.()
     assert_equal expected, descriptions.() { json_response_custom_error_status? false }
 
-    assert_equal "invalid JWT refresh token", descriptions.() { allow_refresh_with_expired_jwt_access_token? true }[400]
+    assert_equal "invalid JWT access token, invalid JWT refresh token", descriptions.() { allow_refresh_with_expired_jwt_access_token? true }[400]
   end
 
-  def test_jwt_tokens_description
+  def test_jwt_refresh_token_in_response
     tokens = -> (path, *features, **options, &config) do
-      generate(*features, **options, &config)[:paths][path][:post][:description].include?('"refresh_token": "..."')
+      response = generate(*features, **options, &config)[:paths][path][:post][:responses][200]
+      response[:content]["application/json"][:schema].fetch(:allOf, []).any? { |schema| schema[:required] == ["refresh_token"] }
     end
     json = { options: { json: true } }
 
@@ -481,7 +520,6 @@ class JSONTest < OpenAPITest
     assert tokens.("/reset-password", :reset_password, :jwt_refresh, **json) { reset_password_autologin? true }
 
     refute tokens.("/login", :login, :json, **json)
-    refute tokens.("/login", :login, :jwt_refresh)
   end
 
   def test_request_body
@@ -537,5 +575,11 @@ class JSONTest < OpenAPITest
 
     verify_account = generate(:webauthn_verify_account, :json, options: { json: true })[:paths]["/verify-account"][:post]
     assert_includes verify_account[:description], "with 422 error status"
+  end
+
+  private
+
+  def json_content(name)
+    { "application/json" => { schema: { "$ref": "#/components/schemas/#{name}" } } }
   end
 end

@@ -18,14 +18,12 @@ module Rodauth
       end
 
       post :email_auth, "Perform email authentication" do
-        jwt_tokens_description
-
         session_token_param :email_auth_key, "Email authentication token"
 
-        success_response "successful email authentication"
+        success_response "successful email authentication", login_data
         redirect_error_response :invalid_key, "invalid email authentication key"
         redirect_error_response "expired account" if feature?(:account_expiration)
-        redirect_error_response "expired password" if feature?(:password_expiration)
+        expired_password_response if feature?(:password_expiration)
       end
     end
   end
