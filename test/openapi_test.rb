@@ -330,10 +330,14 @@ class ResponsesTest < OpenAPITest
     features = [:email_auth, :webauthn_login, :reset_password, :password_expiration, :json]
 
     data = generate(*features, options: { json: true })
-    ["/login", "/email-auth", "/webauthn-login"].each do |path|
+    ["/login", "/email-auth"].each do |path|
       assert_equal "expired password", data[:paths][path][:post][:responses][400][:description]
     end
+    refute_includes data[:paths]["/webauthn-login"][:post][:responses].keys, 400
     refute_includes data[:paths]["/change-password"][:post][:responses].keys, 400
+
+    data = generate(*features, options: { json: true }) { webauthn_login_user_verification_additional_factor? true }
+    assert_equal "expired password", data[:paths]["/webauthn-login"][:post][:responses][400][:description]
 
     data = generate(*features, options: { json: true }) { allow_password_change_after 3600 }
     ["/change-password", "/reset-password"].each do |path|

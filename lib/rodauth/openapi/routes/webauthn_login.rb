@@ -29,7 +29,8 @@ module Rodauth
         redirect_error_response :invalid_field, "credential not found" if feature?(:webauthn_autofill)
         redirect_error_response :no_matching_login, "no matching login"
         redirect_error_response "expired account" if feature?(:account_expiration)
-        redirect_error_response "expired password" if feature?(:password_expiration)
+        # password expiration is only checked once the user is fully authenticated
+        redirect_error_response "expired password" if feature?(:password_expiration) && rodauth.webauthn_login_user_verification_additional_factor?
       end
     end
   end
