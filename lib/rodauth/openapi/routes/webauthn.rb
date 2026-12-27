@@ -28,6 +28,7 @@ module Rodauth
 
         success_response "successfully authenticated via WebAuthn"
         error_response :invalid_key, "invalid credential data"
+        error_response :invalid_field, "missing or malformed credential data"
         error_response :invalid_field, "invalid credential sign count"
         redirect_error_response :login_required, "login required"
         redirect_error_response :two_factor_already_authenticated, "already authenticated via WebAuthn"

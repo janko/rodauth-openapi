@@ -256,6 +256,14 @@ class ResponsesTest < OpenAPITest
     assert_unverified.("/reset-password-request", true, :reset_password, :verify_account)
     assert_unverified.("/reset-password-request", false, :reset_password_verifies_account)
   end
+
+  def test_webauthn_malformed_credential_data
+    data = generate(:webauthn_login, :json, options: { json: true })
+
+    ["/webauthn-auth", "/webauthn-login"].each do |path|
+      assert_includes data[:paths][path][:post][:responses][422][:description], "missing or malformed credential data"
+    end
+  end
 end
 
 class JSONTest < OpenAPITest

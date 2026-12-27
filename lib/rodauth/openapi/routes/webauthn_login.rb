@@ -24,6 +24,7 @@ module Rodauth
 
         success_response "successfully logged in via WebAuthn"
         redirect_error_response :invalid_key, "invalid credential data"
+        redirect_error_response :invalid_field, "missing or malformed credential data"
         redirect_error_response :invalid_field, "invalid credential sign count"
         redirect_error_response :invalid_field, "credential not found" if feature?(:webauthn_autofill)
         redirect_error_response :no_matching_login, "no matching login"
