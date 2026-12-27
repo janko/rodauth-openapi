@@ -242,6 +242,19 @@ class ResponsesTest < OpenAPITest
     responses = generate(:login)[:paths]["/login"][:post][:responses]
     refute_includes responses.keys, 200
   end
+
+  def test_unverified_account_error
+    assert_unverified = -> (path, expected, *features) do
+      responses = generate(*features)[:paths][path][:post][:responses]
+      assert_equal expected, responses.key?(403)
+    end
+
+    assert_unverified.("/login", false, :login)
+    assert_unverified.("/login", true, :login, :verify_account)
+    assert_unverified.("/reset-password-request", false, :reset_password)
+    assert_unverified.("/reset-password-request", true, :reset_password, :verify_account)
+    assert_unverified.("/reset-password-request", false, :reset_password_verifies_account)
+  end
 end
 
 class JSONTest < OpenAPITest

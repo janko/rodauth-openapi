@@ -12,7 +12,7 @@ module Rodauth
         success_response "successful login"
         response 200, "login recognized, password required" if rodauth.use_multi_phase_login?
         error_response :no_matching_login, "no matching login"
-        error_response :unopen_account, "unverified account"
+        error_response :unopen_account, "unverified account" unless rodauth.skip_status_checks?
         error_response :lockout, "account locked out" if feature?(:lockout)
         error_response :login, "invalid password"
       end

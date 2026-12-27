@@ -10,7 +10,7 @@ module Rodauth
 
         success_response "successfully sent reset password email"
         error_response :no_matching_login, "no matching login"
-        error_response :unopen_account, "unverified account"
+        error_response :unopen_account, "unverified account" unless rodauth.skip_status_checks? || feature?(:reset_password_verifies_account)
         redirect_error_response "email recently sent"
       end
 
