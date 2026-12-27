@@ -32,7 +32,7 @@ module Rodauth
       data = {
         openapi: SPEC_VERSION,
         info: {
-          title: "Rodauth",
+          title: "Rodauth (#{json? ? "JSON API" : "HTML"})",
           description: "This lists all the endpoints provided by Rodauth features.",
           version: Rodauth::VERSION,
         },

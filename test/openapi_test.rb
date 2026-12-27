@@ -5,7 +5,7 @@ class GenerateTest < OpenAPITest
     data = generate(:login)
 
     assert_equal "3.0.1", data[:openapi]
-    assert_equal "Rodauth", data[:info][:title]
+    assert_equal "Rodauth (HTML)", data[:info][:title]
     assert_equal Rodauth::VERSION, data[:info][:version]
     assert_equal ["Login"], data[:tags].map { |tag| tag[:name] }
     assert_equal ["/login"], data[:paths].keys
@@ -472,5 +472,9 @@ class JSONTest < OpenAPITest
     # content type is needed for Rodauth to recognize a JSON request
     body = data[:paths]["/logout"][:post][:requestBody]
     assert_equal({ content: { "application/json" => { schema: { type: "object", properties: {} } } }, required: true }, body)
+  end
+
+  def test_title
+    assert_equal "Rodauth (JSON API)", generate(:login, :json, options: { json: true })[:info][:title]
   end
 end
