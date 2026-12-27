@@ -90,7 +90,8 @@ class ParametersTest < OpenAPITest
   def test_boolean_param
     route = generate(:logout, :active_sessions)[:paths]["/logout"][:post]
 
-    assert_equal "boolean", find_param(route, "global_logout")[:schema][:type]
+    assert_equal({ type: "boolean", enum: [true] }, find_param(route, "global_logout")[:schema])
+    assert_equal true, find_param(route, "global_logout")[:example]
   end
 
   def test_multi_phase_login_makes_password_optional

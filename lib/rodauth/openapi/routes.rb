@@ -71,7 +71,7 @@ module Rodauth
         example ||= case type
         when :email then "user@example.com"
         when :password then "secret123"
-        when :boolean then "true"
+        when :boolean then true
         when :token then "{account_id}#{rodauth.token_separator}{key_hmac}"
         end
 

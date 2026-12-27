@@ -28,7 +28,7 @@ module Rodauth
 
       post :recovery_codes, "See recovery codes" do
         param :password, "Current account password", type: :password, required: true if rodauth.two_factor_modifications_require_password?
-        param :add_recovery_codes, "Whether to create missing recovery codes", type: :boolean
+        param :add_recovery_codes, "Creates missing recovery codes when present, regardless of the value", type: :boolean, enum: [true]
 
         if json
           json_response("available recovery codes", { "codes": ["..."] })

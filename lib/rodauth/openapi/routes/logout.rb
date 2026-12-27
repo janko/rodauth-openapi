@@ -6,7 +6,7 @@ module Rodauth
       end
 
       post :logout, "Perform logout" do
-        param :global_logout, "Whether to logout all active sessions", type: :boolean if feature?(:active_sessions)
+        param :global_logout, "Logs out all active sessions when present, regardless of the value", type: :boolean, enum: [true] if feature?(:active_sessions)
         param :jwt_refresh_token_key, "JWT refresh token to delete (\"all\" deletes all tokens)", type: :string if feature?(:jwt_refresh)
 
         success_response "successful logout"
