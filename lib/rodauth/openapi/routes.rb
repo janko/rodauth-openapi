@@ -87,6 +87,13 @@ module Rodauth
         }.compact
       end
 
+      # Outside of JSON requests, Rodauth reads the token from the session by default.
+      def session_token_param(name, description)
+        return unless json || rodauth.send(:allow_param_fallback_for_session_param?)
+
+        param name, description, type: :token, required: json
+      end
+
       def html_response(description)
         response(200, description)
       end

@@ -27,7 +27,7 @@ module Rodauth
           MARKDOWN
         end
 
-        param :verify_account_key, "Account verification token", type: :token, required: json
+        session_token_param :verify_account_key, "Account verification token"
         param :password, "Password to set", type: :password, required: true if rodauth.verify_account_set_password?
         param :password_confirm, "Password confirmation", type: :password, required: true if rodauth.verify_account_set_password? && rodauth.require_password_confirmation?
         if feature?(:webauthn_verify_account)

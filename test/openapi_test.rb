@@ -125,10 +125,10 @@ class ParametersTest < OpenAPITest
 
   def test_reset_password_params
     route = generate(:reset_password)[:paths]["/reset-password"][:post]
-    assert_equal ["key", "password", "password-confirm"], param_names(route)
+    assert_equal ["password", "password-confirm"], param_names(route)
 
     route = generate(:reset_password) { require_password_confirmation? false }[:paths]["/reset-password"][:post]
-    assert_equal ["key", "password"], param_names(route)
+    assert_equal ["password"], param_names(route)
   end
 end
 
@@ -279,12 +279,23 @@ class JSONTest < OpenAPITest
     }, data[:paths]["/close-account"][:post][:responses])
   end
 
-  def test_token_params_are_required
-    route = generate(:reset_password)[:paths]["/reset-password"][:post]
-    assert_equal false, find_param(route, "key")[:required]
+  def test_token_params
+    {
+      email_auth:          "/email-auth",
+      lockout:             "/unlock-account",
+      reset_password:      "/reset-password",
+      verify_account:      "/verify-account",
+      verify_login_change: "/verify-login-change",
+    }.each do |feature, path|
+      route = generate(feature)[:paths][path][:post]
+      assert_nil find_param(route, "key")
 
-    route = generate(:reset_password, :json, options: { json: true })[:paths]["/reset-password"][:post]
-    assert_equal true, find_param(route, "key")[:required]
+      route = generate(feature) { allow_param_fallback_for_session_param? true }[:paths][path][:post]
+      assert_equal false, find_param(route, "key")[:required]
+
+      route = generate(feature, :json, options: { json: true })[:paths][path][:post]
+      assert_equal true, find_param(route, "key")[:required]
+    end
   end
 
   def test_response_example

@@ -23,7 +23,7 @@ module Rodauth
       end
 
       post :reset_password, "Perform password reset" do
-        param :reset_password_key, "Password reset token", type: :token, required: json
+        session_token_param :reset_password_key, "Password reset token"
         param :password, "Password to set", type: :password, required: true
         param :password_confirm, "Password confirmation", type: :password, required: true if rodauth.require_password_confirmation?
 

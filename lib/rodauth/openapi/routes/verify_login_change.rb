@@ -10,7 +10,7 @@ module Rodauth
       end
 
       post :verify_login_change, "Perform login change verification" do
-        param :verify_login_change_key, "Login change verification token", type: :token, required: json
+        session_token_param :verify_login_change_key, "Login change verification token"
 
         success_response "successfully verified login change"
         redirect_error_response :invalid_key, "invalid verify login change key"

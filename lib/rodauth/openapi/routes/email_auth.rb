@@ -18,7 +18,7 @@ module Rodauth
       end
 
       post :email_auth, "Perform email authentication" do
-        param :email_auth_key, "Email authentication token", type: :token, required: json
+        session_token_param :email_auth_key, "Email authentication token"
 
         success_response "successful email authentication"
         redirect_error_response :invalid_key, "invalid email authentication key"
