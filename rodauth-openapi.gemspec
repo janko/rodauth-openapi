@@ -14,5 +14,5 @@ Gem::Specification.new do |spec|
   spec.files         = Dir["README.md", "LICENSE.txt", "lib/**/*", "*.gemspec"]
   spec.require_paths = ["lib"]
 
-  spec.add_dependency "rodauth"
+  spec.add_dependency "rodauth", "~> 2.47"
 end
