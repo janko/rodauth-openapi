@@ -39,10 +39,22 @@ class OpenAPITest < Minitest::Test
   end
 
   def param_names(route)
-    route[:parameters].map { |param| param[:name] }
+    params(route).keys
   end
 
   def find_param(route, name)
-    route[:parameters].find { |param| param[:name] == name }
+    params(route)[name]
+  end
+
+  # query parameters or request body properties by name
+  def params(route)
+    if route.key?(:parameters)
+      route[:parameters].to_h { |param| [param[:name], param] }
+    elsif route.key?(:requestBody)
+      schema = route[:requestBody][:content].values.first[:schema]
+      schema[:properties].to_h { |name, property| [name, { **property, required: schema.fetch(:required, []).include?(name) }] }
+    else
+      {}
+    end
   end
 end

@@ -56,15 +56,23 @@ module Rodauth
             ```
           MARKDOWN
           responses: {},
-          parameters: [],
         }
 
+        if verb == :post
+          operation[:requestBody] = { content: { content_type => { schema: { type: "object", properties: {} } } } }
+          # Rodauth recognizes JSON requests by content type, so the body needs to be sent even without params
+          operation[:requestBody][:required] = true if json
+        else
+          operation[:parameters] = []
+        end
+
         instance_exec(&block)
+
+        operation.delete(:requestBody) if verb == :post && !json && body_schema[:properties].empty?
       end
 
       def description(text)
-        path = data[:paths].values.last.values.last
-        path[:description] = [path[:description], text].compact.join("\n")
+        operation[:description] = [operation[:description], text].compact.join("\n")
       end
 
       def jwt_tokens_description
@@ -89,16 +97,48 @@ module Rodauth
         when :token then "{account_id}#{rodauth.token_separator}{key_hmac}"
         end
 
-        parameters = data[:paths].values.last.values.last[:parameters]
-        parameters << {
-          name: rodauth.send(:"#{name}_param"),
-          in: "query",
-          description: description,
-          required: required,
-          style: "form",
-          example: example,
-          schema: { type: type == :boolean ? "boolean" : "string", enum: enum }.compact,
-        }.compact
+        name = rodauth.send(:"#{name}_param")
+        schema = { type: schema_type(type), enum: enum }.compact
+
+        if operation[:requestBody]
+          body_param(name, { **schema, description: description, example: example }.compact, required: required)
+        else
+          operation[:parameters] << {
+            name: name,
+            in: "query",
+            description: description,
+            required: required,
+            style: "form",
+            example: example,
+            schema: schema,
+          }.compact
+        end
+      end
+
+      def body_param(name, property, required:)
+        body_schema[:properties][name] = property
+
+        if required
+          (body_schema[:required] ||= []) << name
+          operation[:requestBody][:required] = true
+        end
+      end
+
+      def body_schema
+        operation[:requestBody][:content][content_type][:schema]
+      end
+
+      # Forms submit credential data as serialized JSON.
+      def schema_type(type)
+        case type
+        when :boolean then "boolean"
+        when :object  then json ? "object" : "string"
+        else "string"
+        end
+      end
+
+      def content_type
+        json ? "application/json" : "application/x-www-form-urlencoded"
       end
 
       # Outside of JSON requests, Rodauth reads the token from the session by default.
@@ -147,13 +187,18 @@ module Rodauth
       end
 
       def response(status, description = "", **fields)
-        responses = data[:paths].values.last.values.last[:responses]
+        responses = operation[:responses]
         if responses[status]
           responses[status][:description] = [responses[status][:description], description].join(", ")
         else
           responses[status] = { description: description }
         end
         responses[status].merge!(fields)
+      end
+
+      # the operation currently being documented
+      def operation
+        data[:paths].values.last.values.last
       end
 
       def feature?(name)

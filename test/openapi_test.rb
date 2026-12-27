@@ -53,19 +53,49 @@ class GenerateTest < OpenAPITest
 end
 
 class ParametersTest < OpenAPITest
-  def test_param_attributes
-    route = generate(:login)[:paths]["/login"][:post]
+  def test_query_params
+    route = generate(:reset_password)[:paths]["/reset-password"][:get]
 
-    assert_equal ["login", "password"], param_names(route)
-    assert_equal({
-      name: "login",
+    refute_includes route.keys, :requestBody
+    assert_equal [{
+      name: "key",
       in: "query",
-      description: "Email address for the account",
+      description: "Password reset token",
       required: true,
       style: "form",
-      example: "user@example.com",
+      example: "{account_id}_{key_hmac}",
       schema: { type: "string" },
-    }, find_param(route, "login"))
+    }], route[:parameters]
+  end
+
+  def test_body_params
+    route = generate(:login) { use_multi_phase_login? true }[:paths]["/login"][:post]
+
+    refute_includes route.keys, :parameters
+    assert_equal({
+      content: {
+        "application/x-www-form-urlencoded" => {
+          schema: {
+            type: "object",
+            properties: {
+              "login" => { type: "string", description: "Email address for the account", example: "user@example.com" },
+              "password" => { type: "string", description: "Password for the account", example: "secret123" },
+            },
+            required: ["login"],
+          },
+        },
+      },
+      required: true,
+    }, route[:requestBody])
+  end
+
+  def test_object_param
+    property = -> (*features, **options) do
+      find_param(generate(*features, **options)[:paths]["/webauthn-setup"][:post], "webauthn_setup")
+    end
+
+    assert_equal "string", property.(:webauthn)[:type]
+    assert_equal "object", property.(:webauthn, :json, options: { json: true })[:type]
   end
 
   def test_custom_param_name
@@ -84,14 +114,13 @@ class ParametersTest < OpenAPITest
   def test_enum_param
     route = generate(:remember)[:paths]["/remember"][:post]
 
-    assert_equal ["remember", "forget", "disable"], find_param(route, "remember")[:schema][:enum]
+    assert_equal ["remember", "forget", "disable"], find_param(route, "remember")[:enum]
   end
 
   def test_boolean_param
     route = generate(:logout, :active_sessions)[:paths]["/logout"][:post]
 
-    assert_equal({ type: "boolean", enum: [true] }, find_param(route, "global_logout")[:schema])
-    assert_equal true, find_param(route, "global_logout")[:example]
+    assert_equal({ type: "boolean", enum: [true], example: true }, find_param(route, "global_logout").slice(:type, :enum, :example))
   end
 
   def test_multi_phase_login_makes_password_optional
@@ -120,7 +149,7 @@ class ParametersTest < OpenAPITest
     assert_includes route[:responses].keys, 401
 
     route = generate(:close_account, options: { password: false })[:paths]["/close-account"][:post]
-    assert_empty route[:parameters]
+    refute_includes route.keys, :requestBody
     refute_includes route[:responses].keys, 401
   end
 
@@ -431,5 +460,17 @@ class JSONTest < OpenAPITest
 
     refute tokens.("/login", :login, :json, **json)
     refute tokens.("/login", :login, :jwt_refresh)
+  end
+
+  def test_request_body
+    data = generate(:login, :logout, :json, options: { json: true })
+
+    body = data[:paths]["/login"][:post][:requestBody]
+    assert_equal ["application/json"], body[:content].keys
+    assert_equal ["login", "password"], param_names(data[:paths]["/login"][:post])
+
+    # content type is needed for Rodauth to recognize a JSON request
+    body = data[:paths]["/logout"][:post][:requestBody]
+    assert_equal({ content: { "application/json" => { schema: { type: "object", properties: {} } } }, required: true }, body)
   end
 end
