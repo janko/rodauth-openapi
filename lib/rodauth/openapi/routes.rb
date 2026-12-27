@@ -112,6 +112,10 @@ module Rodauth
         response(200, description)
       end
 
+      def javascript_response(description)
+        response(200, description, content: { "text/javascript" => { schema: { type: "string" } } })
+      end
+
       def json_response(description = "", example)
         response(200, description, content: { "application/json" => { example: example } })
       end

@@ -318,6 +318,14 @@ class ResponsesTest < OpenAPITest
     assert_includes data[:paths]["/change-login"][:get][:responses][302][:description], "unverified account"
     assert_includes data[:paths]["/change-login"][:post][:responses][302][:description], "unverified account"
   end
+
+  def test_webauthn_javascript
+    data = generate(:webauthn_autofill)
+
+    ["/webauthn-auth-js", "/webauthn-setup-js", "/webauthn-autofill-js"].each do |path|
+      assert_equal ["text/javascript"], data[:paths][path][:get][:responses][200][:content].keys
+    end
+  end
 end
 
 class JSONTest < OpenAPITest

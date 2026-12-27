@@ -1,6 +1,10 @@
 module Rodauth
   class OpenAPI
     Routes.define :webauthn, "WebAuthn" do
+      get :webauthn_auth_js, "Get WebAuthn authentication JavaScript" do
+        javascript_response "JavaScript for WebAuthn authentication form"
+      end
+
       get :webauthn_auth, "View WebAuthn authentication page" do
         html_response "WebAuthn authentication form"
         redirect_error_response :login_required, "login required"
@@ -33,6 +37,10 @@ module Rodauth
         redirect_error_response :login_required, "login required"
         redirect_error_response :two_factor_already_authenticated, "already authenticated via WebAuthn"
         redirect_error_response :webauthn_not_setup, "WebAuthn not setup"
+      end
+
+      get :webauthn_setup_js, "Get WebAuthn setup JavaScript" do
+        javascript_response "JavaScript for WebAuthn setup form"
       end
 
       get :webauthn_setup, "View WebAuthn setup page" do

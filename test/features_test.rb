@@ -23,7 +23,8 @@ class FeaturesTest < OpenAPITest
     two_factor_base:     %w[/multifactor-manage /multifactor-auth /multifactor-disable],
     verify_account:      %w[/verify-account /verify-account-resend],
     verify_login_change: %w[/verify-login-change],
-    webauthn:            %w[/webauthn-auth /webauthn-setup /webauthn-remove],
+    webauthn:            %w[/webauthn-auth-js /webauthn-auth /webauthn-setup-js /webauthn-setup /webauthn-remove],
+    webauthn_autofill:   %w[/webauthn-autofill-js],
     webauthn_login:      %w[/webauthn-login],
   }
 
@@ -33,6 +34,15 @@ class FeaturesTest < OpenAPITest
     without_password: { password: false },
   }
 
+  # paths expected for each feature in the given mode
+  def self.paths(mode)
+    PATHS.to_h do |feature, paths|
+      paths = [] if feature == :jwt_refresh && mode != :json
+      paths = paths.grep_v(/-js\z/) if mode == :json
+      [feature, paths]
+    end.reject { |_, paths| paths.empty? }
+  end
+
   # Routes are loaded by feature name, and missing files are ignored, so a
   # misnamed file would silently omit the feature from documentation.
   def test_route_files_match_features
@@ -41,10 +51,8 @@ class FeaturesTest < OpenAPITest
     assert_equal PATHS.keys.sort, files.map { |file| File.basename(file, ".rb").to_sym }.sort
   end
 
-  PATHS.each do |feature, paths|
-    MODES.each do |mode, options|
-      next if feature == :jwt_refresh && mode != :json
-
+  MODES.each do |mode, options|
+    paths(mode).each do |feature, paths|
       define_method(:"test_#{feature}_#{mode}") do
         data = generate(feature, :json, options: options)
 
@@ -57,7 +65,7 @@ class FeaturesTest < OpenAPITest
   MODES.each do |mode, options|
     define_method(:"test_all_features_#{mode}") do
       data = generate(*PATHS.keys, :json, options: options)
-      expected = PATHS.reject { |feature, _| feature == :jwt_refresh && mode != :json }
+      expected = self.class.paths(mode)
 
       assert_equal expected.values.flatten.sort, data[:paths].keys.sort
       assert_equal expected.size, data[:tags].size
