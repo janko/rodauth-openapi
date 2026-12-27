@@ -515,4 +515,23 @@ class JSONTest < OpenAPITest
     assert_equal ["webauthn_remove", "password"], required.("/webauthn-remove", :webauthn)
     assert_equal ["otp_secret", "otp_raw_secret", "otp", "password"], required.("/otp-setup", :otp)
   end
+
+  def test_two_step_error_status
+    descriptions = -> (**options, &config) do
+      paths = generate(:webauthn_login, :otp, :json, options: { json: true, **options }, &config)[:paths]
+      ["/webauthn-setup", "/webauthn-auth", "/webauthn-remove", "/webauthn-login", "/otp-setup"].to_h { |path| [path, paths[path][:post][:description]] }
+    end
+
+    descriptions.().each_value { |description| assert_includes description, "with 422 error status" }
+    assert_includes descriptions.()["/webauthn-setup"], "(401 if password is missing as well)"
+    refute_includes descriptions.(password: false)["/webauthn-setup"], "if password is missing"
+
+    descriptions.() { json_response_custom_error_status? false }.each_value do |description|
+      assert_includes description, "with 400 error status"
+      refute_includes description, "if password is missing"
+    end
+
+    verify_account = generate(:webauthn_verify_account, :json, options: { json: true })[:paths]["/verify-account"][:post]
+    assert_includes verify_account[:description], "with 422 error status"
+  end
 end

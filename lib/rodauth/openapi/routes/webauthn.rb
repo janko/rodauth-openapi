@@ -15,7 +15,7 @@ module Rodauth
       post :webauthn_auth, "Perform WebAuthn authentication" do
         if json
           description <<~MARKDOWN
-            In JSON mode, if credential data wasn't provided, input credential params will be returned in the response:
+            In JSON mode, if credential data wasn't provided, input credential params will be returned in the response with #{first_step_status}:
             ```json
             {
               "#{rodauth.webauthn_auth_param}": { ... },
@@ -52,7 +52,7 @@ module Rodauth
       post :webauthn_setup, "Perform WebAuthn setup" do
         if json
           description <<~MARKDOWN
-            In JSON mode, if credential data wasn't provided, input credential params will be returned in the response:
+            In JSON mode, if credential data wasn't provided, input credential params will be returned in the response with #{first_step_status(password: rodauth.two_factor_modifications_require_password?)}:
             ```json
             {
               "#{rodauth.webauthn_setup_param}": { ... },
@@ -86,7 +86,7 @@ module Rodauth
       post :webauthn_remove, "Remove WebAuthn authenticator" do
         if json
           description <<~MARKDOWN
-            In JSON mode, if credential ID wasn't provided, last usage of every credential will be returned in the response:
+            In JSON mode, if credential ID wasn't provided, last usage of every credential will be returned in the response with #{first_step_status}:
             ```json
             {
               "#{rodauth.webauthn_remove_param}": {

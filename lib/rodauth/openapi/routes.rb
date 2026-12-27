@@ -168,6 +168,22 @@ module Rodauth
         end
       end
 
+      # Two-step JSON routes return data for the second request alongside an error.
+      def first_step_status(password: false)
+        status = json_error_status(:invalid_field)
+        password_status = json_error_status(:invalid_password)
+
+        if password && password_status != status
+          "#{status} error status (#{password_status} if password is missing as well)"
+        else
+          "#{status} error status"
+        end
+      end
+
+      def json_error_status(name)
+        rodauth.json_response_custom_error_status? ? rodauth.send(:"#{name}_error_status") : rodauth.json_response_error_status
+      end
+
       def success_response(description)
         status = json ? 200 : 302
         response(status, description)

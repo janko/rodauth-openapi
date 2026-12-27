@@ -6,7 +6,7 @@ module Rodauth
 
         if json
           description <<~MARKDOWN
-            In JSON mode, if credential data wasn't provided, input credential params will be returned in the response:
+            In JSON mode, if credential data wasn't provided, input credential params will be returned in the response with #{first_step_status}:
             ```json
             {
               "#{rodauth.webauthn_auth_param}": { ... },

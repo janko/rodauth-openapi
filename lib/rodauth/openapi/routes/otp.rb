@@ -32,7 +32,7 @@ module Rodauth
 
         if two_step
           description <<~MARKDOWN
-            In JSON mode, if TOTP secret wasn't provided, the response will include a valid TOTP secret that can be included in the subsequent setup request:
+            In JSON mode, if TOTP secret wasn't provided, the response with #{first_step_status} will include a valid TOTP secret that can be included in the subsequent setup request:
             ```json
             {
               "#{rodauth.otp_setup_param}": "...",

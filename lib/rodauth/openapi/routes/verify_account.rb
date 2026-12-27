@@ -18,7 +18,7 @@ module Rodauth
 
         if json && feature?(:webauthn_verify_account)
           description <<~MARKDOWN
-            In JSON mode, if WebAuthn credential data wasn't provided, input credential params will be returned in the response:
+            In JSON mode, if WebAuthn credential data wasn't provided, input credential params will be returned in the response with #{first_step_status}:
             ```json
             {
               "#{rodauth.webauthn_setup_param}": { ... },
