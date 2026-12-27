@@ -14,7 +14,7 @@ group :test do
   gem "rotp"
   gem "rqrcode"
   gem "tilt"
-  gem "webauthn"
+  gem "webauthn", platforms: :mri # depends on a C extension
 
   gem "json_schemer", "~> 2.0"
 

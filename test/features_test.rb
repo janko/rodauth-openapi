@@ -40,7 +40,7 @@ class FeaturesTest < OpenAPITest
       paths = [] if feature == :jwt_refresh && mode != :json
       paths = paths.grep_v(/-js\z/) if mode == :json
       [feature, paths]
-    end.reject { |_, paths| paths.empty? }
+    end.select { |feature, paths| supported?(feature) && paths.any? }
   end
 
   # Routes are loaded by feature name, and missing files are ignored, so a
@@ -64,7 +64,8 @@ class FeaturesTest < OpenAPITest
 
   MODES.each do |mode, options|
     define_method(:"test_all_features_#{mode}") do
-      data = generate(*PATHS.keys, :json, options:)
+      features = PATHS.keys.select { |feature| self.class.supported?(feature) }
+      data = generate(*features, :json, options:)
       expected = self.class.paths(mode)
 
       assert_equal expected.values.flatten.sort, data[:paths].keys.sort

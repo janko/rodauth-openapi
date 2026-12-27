@@ -10,9 +10,16 @@ class OpenAPITest < Minitest::Test
   # documentation doesn't execute any queries, so a mock is sufficient.
   DB = Sequel.mock
 
+  # webauthn gem isn't available on JRuby
+  def self.supported?(feature)
+    RUBY_ENGINE != "jruby" || !feature.start_with?("webauthn")
+  end
+
   private
 
   def auth_class(*features, name: nil, json: true, &block)
+    skip "not supported on JRuby" unless features.all? { |feature| self.class.supported?(feature) }
+
     app = Class.new(Roda)
     app.plugin :json_parser, content_type_regexp: /\Aapplication\/json\b/i
     app.plugin :rodauth, name:, json: do
