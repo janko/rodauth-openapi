@@ -12,7 +12,9 @@ module Rodauth
         param :password_confirm, "Password confirmation", type: :password, required: true if rodauth.create_account_set_password? && rodauth.require_password_confirmation?
 
         success_response "successful registration"
+        error_response :unopen_account, "already an unverified account with this login" if feature?(:verify_account)
         error_response :invalid_field, "invalid login"
+        error_response :invalid_field, "already an account with this login"
         error_response :unmatched_field, "logins do not match" if rodauth.require_login_confirmation?
         error_response :invalid_field, "invalid password" if rodauth.create_account_set_password?
         error_response :unmatched_field, "passwords do not match" if rodauth.create_account_set_password? && rodauth.require_password_confirmation?

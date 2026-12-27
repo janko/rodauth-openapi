@@ -224,6 +224,15 @@ class ResponsesTest < OpenAPITest
 
     assert_equal "SMS confirmation code successfully sent", responses[200][:description]
   end
+
+  def test_create_account_existing_login
+    responses = generate(:create_account)[:paths]["/create-account"][:post][:responses]
+    assert_includes responses[422][:description], "already an account with this login"
+    refute_includes responses.keys, 403
+
+    responses = generate(:verify_account)[:paths]["/create-account"][:post][:responses]
+    assert_equal "already an unverified account with this login", responses[403][:description]
+  end
 end
 
 class JSONTest < OpenAPITest
