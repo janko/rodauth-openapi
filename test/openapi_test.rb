@@ -420,11 +420,29 @@ class JSONTest < OpenAPITest
     end
   end
 
-  def test_response_example
-    data = generate(:jwt_refresh, options: { json: true })
-    response = data[:paths]["/jwt-refresh"][:post][:responses][200]
+  def test_json_response
+    data = generate(:jwt_refresh, options: { json: true }) { jwt_access_token_key "token" }
 
-    assert_equal({ "refresh_token" => "...", "access_token" => "..." }, response[:content]["application/json"][:example])
+    assert_equal({
+      "application/json" => {
+        schema: {
+          type: "object",
+          properties: { "refresh_token" => { type: "string" }, "token" => { type: "string" } },
+          required: ["refresh_token", "token"],
+        },
+        example: { "refresh_token" => "...", "token" => "..." },
+      },
+    }, data[:paths]["/jwt-refresh"][:post][:responses][200][:content])
+  end
+
+  def test_json_response_with_arrays
+    data = generate(:recovery_codes, :json, options: { json: true })
+
+    assert_equal({
+      type: "object",
+      properties: { codes: { type: "array", items: { type: "string" } } },
+      required: [:codes],
+    }, data[:paths]["/recovery-codes"][:post][:responses][200][:content]["application/json"][:schema])
   end
 
   def test_jwt_refresh_is_json_only

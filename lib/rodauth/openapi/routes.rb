@@ -157,7 +157,15 @@ module Rodauth
       end
 
       def json_response(description = "", example)
-        response(200, description, content: { "application/json" => { example: example } })
+        response(200, description, content: { "application/json" => { schema: infer_schema(example), example: example } })
+      end
+
+      def infer_schema(example)
+        case example
+        when Hash  then { type: "object", properties: example.transform_values { |value| infer_schema(value) }, required: example.keys }
+        when Array then { type: "array", items: infer_schema(example.first) }
+        else { type: "string" }
+        end
       end
 
       def success_response(description)
