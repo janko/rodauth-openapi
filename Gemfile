@@ -18,6 +18,10 @@ group :test do
 
   gem "json_schemer", "~> 2.0"
 
+  # needed for comparing documentation with a running app
+  gem "sqlite3", platforms: :mri
+  gem "jdbc-sqlite3", platforms: :jruby
+
   # needed by the Rails generator
   gem "rodauth-rails", "~> 2.0"
 end
