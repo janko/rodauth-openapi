@@ -6,6 +6,8 @@ module Rodauth
       end
 
       post :login, "Perform login" do
+        jwt_tokens_description
+
         param :login, "Email address for the account", type: :email, required: true
         param :password, "Password for the account", type: :password, required: !rodauth.use_multi_phase_login?
 

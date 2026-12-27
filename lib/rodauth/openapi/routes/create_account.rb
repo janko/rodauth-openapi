@@ -6,6 +6,8 @@ module Rodauth
       end
 
       post :create_account, "Perform registration" do
+        jwt_tokens_description if rodauth.create_account_autologin?
+
         param :login, "Email address for the account", type: :email, required: true
         param :login_confirm, "Email address confirmation", type: :email, required: true if rodauth.require_login_confirmation?
         param :password, "Password to set", type: :password, required: true if rodauth.create_account_set_password?

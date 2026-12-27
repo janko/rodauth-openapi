@@ -2,6 +2,8 @@ module Rodauth
   class OpenAPI
     Routes.define :webauthn_login, "WebAuthn Login" do
       post :webauthn_login, "Perform WebAuthn login" do
+        jwt_tokens_description
+
         if json
           description <<~MARKDOWN
             In JSON mode, if credential data wasn't provided, input credential params will be returned in the response:

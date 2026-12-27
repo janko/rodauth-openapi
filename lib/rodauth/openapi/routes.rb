@@ -67,6 +67,20 @@ module Rodauth
         path[:description] = [path[:description], text].compact.join("\n")
       end
 
+      def jwt_tokens_description
+        return unless json && feature?(:jwt_refresh)
+
+        description <<~MARKDOWN
+          After logging in, the response will include JWT access and refresh tokens:
+          ```json
+          {
+            "#{rodauth.jwt_access_token_key}": "...",
+            "#{rodauth.jwt_refresh_token_key}": "..."
+          }
+          ```
+        MARKDOWN
+      end
+
       def param(name, description, type:, example: nil, required: false, enum: nil)
         example ||= case type
         when :email then "user@example.com"

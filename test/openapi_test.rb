@@ -344,4 +344,22 @@ class JSONTest < OpenAPITest
 
     assert_equal "invalid JWT refresh token", descriptions.() { allow_refresh_with_expired_jwt_access_token? true }[400]
   end
+
+  def test_jwt_tokens_description
+    tokens = -> (path, *features, **options, &config) do
+      generate(*features, **options, &config)[:paths][path][:post][:description].include?('"refresh_token": "..."')
+    end
+    json = { options: { json: true } }
+
+    assert tokens.("/login", :login, :jwt_refresh, **json)
+    assert tokens.("/email-auth", :email_auth, :jwt_refresh, **json)
+    assert tokens.("/webauthn-login", :webauthn_login, :jwt_refresh, **json)
+    assert tokens.("/create-account", :create_account, :jwt_refresh, **json)
+    refute tokens.("/create-account", :verify_account, :jwt_refresh, **json)
+    refute tokens.("/reset-password", :reset_password, :jwt_refresh, **json)
+    assert tokens.("/reset-password", :reset_password, :jwt_refresh, **json) { reset_password_autologin? true }
+
+    refute tokens.("/login", :login, :json, **json)
+    refute tokens.("/login", :login, :jwt_refresh)
+  end
 end

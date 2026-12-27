@@ -18,6 +18,8 @@ module Rodauth
       end
 
       post :unlock_account, "Perform account unlock" do
+        jwt_tokens_description if rodauth.unlock_account_autologin?
+
         session_token_param :unlock_account_key, "Account unlock token"
         param :password, "Current account password", type: :password, required: true if rodauth.unlock_account_requires_password?
 

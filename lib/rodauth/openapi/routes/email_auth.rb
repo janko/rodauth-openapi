@@ -18,6 +18,8 @@ module Rodauth
       end
 
       post :email_auth, "Perform email authentication" do
+        jwt_tokens_description
+
         session_token_param :email_auth_key, "Email authentication token"
 
         success_response "successful email authentication"

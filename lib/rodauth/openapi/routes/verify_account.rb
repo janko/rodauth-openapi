@@ -14,6 +14,8 @@ module Rodauth
       end
 
       post :verify_account, "Perform account verification" do
+        jwt_tokens_description if rodauth.verify_account_autologin?
+
         if json && feature?(:webauthn_verify_account)
           description <<~MARKDOWN
             In JSON mode, if WebAuthn credential data wasn't provided, input credential params will be returned in the response:
