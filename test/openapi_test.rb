@@ -208,6 +208,22 @@ class ResponsesTest < OpenAPITest
     assert_equal "TOTP disable form", responses[200][:description]
     refute_includes responses[302][:description], "TOTP disable form"
   end
+
+  def test_sms_codes_invalid_password
+    ["/sms-setup", "/sms-disable"].each do |path|
+      responses = generate(:sms_codes)[:paths][path][:post][:responses]
+      assert_equal "invalid password", responses[401][:description]
+
+      responses = generate(:sms_codes, options: { password: false })[:paths][path][:post][:responses]
+      refute_includes responses.keys, 401
+    end
+  end
+
+  def test_sms_setup_success
+    responses = generate(:sms_codes, :json, options: { json: true })[:paths]["/sms-setup"][:post][:responses]
+
+    assert_equal "SMS confirmation code successfully sent", responses[200][:description]
+  end
 end
 
 class JSONTest < OpenAPITest

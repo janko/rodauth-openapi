@@ -51,7 +51,8 @@ module Rodauth
         param :sms_phone, "SMS phone number", type: :string, required: true
         param :password, "Current account password", type: :password, required: true if rodauth.two_factor_modifications_require_password?
 
-        success_response "SMS codes successfully setup"
+        success_response "SMS confirmation code successfully sent"
+        error_response :invalid_password, "invalid password" if rodauth.two_factor_modifications_require_password?
         error_response :invalid_field, "invalid phone number"
         redirect_error_response :login_required, "login required"
         redirect_error_response :two_factor_need_authentication, "2nd factor required"
@@ -90,6 +91,7 @@ module Rodauth
         param :password, "Current account password", type: :password, required: true if rodauth.two_factor_modifications_require_password?
 
         success_response "SMS codes successfully disabled"
+        error_response :invalid_password, "invalid password" if rodauth.two_factor_modifications_require_password?
         redirect_error_response :login_required, "login required"
         redirect_error_response :two_factor_need_authentication, "2nd factor required"
         redirect_error_response :two_factor_not_setup, "SMS codes not setup"
